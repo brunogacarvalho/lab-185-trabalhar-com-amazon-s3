@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab 185 - Trabalhar com o Amazon S3</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <div class="container">
+      <span class="lab-tag">AWS re/Start - Escola da Nuvem | Lab 185</span>
+      <h1>Trabalhar com o Amazon S3</h1>
+      <p class="subtitle">Compartilhamento seguro de imagens no Amazon S3 com controle de permissões via AWS IAM (princípio do menor privilégio) e notificações automáticas por e-mail via Amazon SNS Event Notifications.</p>
+    </div>
+  </header>
+<br>
+  <main class="container">
+    <section>
+      <h2>Objetivo</h2>
+      <p>Configurar um bucket do Amazon S3 para colaboração segura com um usuário externo (<code>mediacouser</code>), validar políticas restritas de acesso via AWS IAM e automatizar notificações por e-mail usando o Amazon SNS sempre que arquivos forem adicionados ou removidos sob o prefixo <code>images/</code>.</p>
+    </section>
+
+    <section>
+      <h2>Serviços AWS Utilizados</h2>
+      <div class="services-grid">
+        <div class="service-card">
+          <h3>Amazon S3</h3>
+          <p>Bucket <code>cafe-bgac123</code> com prefixo <code>images/</code> e eventos configurados para criação e exclusão de objetos.</p>
+        </div>
+        <div class="service-card">
+          <h3>AWS IAM</h3>
+          <p>Grupo <code>mediaco</code> e política <code>mediaCoPolicy</code> aplicando o princípio do menor privilégio ao <code>mediacouser</code>.</p>
+        </div>
+        <div class="service-card">
+          <h3>Amazon SNS</h3>
+          <p>Tópico <code>s3NotificationTopic</code> com política de publicação para o S3 e entrega de alertas por e-mail.</p>
+        </div>
+        <div class="service-card">
+          <h3>AWS CLI e EC2</h3>
+          <p>Execução de comandos <code>s3</code> e <code>s3api</code> na instância <code>CLI Host</code> para configuração e auditoria.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Arquitetura e Fluxo de Eventos</h2>
+      <ul>
+        <li><strong>Acesso restrito por prefixo:</strong> A política <code>mediaCoPolicy</code> autoriza <code>GetObject</code>, <code>PutObject</code> e <code>DeleteObject</code> apenas dentro de <code>cafe-*/images/*</code>, bloqueando alterações de segurança no bucket.</li>
+        <li><strong>Publicação orientada a eventos:</strong> Ao detectar <code>s3:ObjectCreated:*</code> ou <code>s3:ObjectRemoved:*</code> em <code>images/</code>, o S3 dispara uma mensagem JSON para o tópico <code>s3NotificationTopic</code>.</li>
+        <li><strong>Notificação administrativa:</strong> O Amazon SNS encaminha imediatamente os detalhes do evento (nome do arquivo e ação executada) para o e-mail inscrito.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Configurações Importantes</h2>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Recurso</th>
+              <th>Identificador / Comando</th>
+              <th>Configuração Aplicada</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Bucket S3</td>
+              <td><code>cafe-bgac123</code></td>
+              <td>Criado em <code>us-west-2</code> com imagens iniciais sincronizadas em <code>images/</code></td>
+            </tr>
+            <tr>
+              <td>Política IAM</td>
+              <td><code>mediaCoPolicy</code></td>
+              <td>Acesso restrito ao prefixo <code>images/*</code>; bloqueia <code>PutObjectAcl</code> e alterações no bucket</td>
+            </tr>
+            <tr>
+              <td>Tópico SNS</td>
+              <td><code>s3NotificationTopic</code></td>
+              <td>Access Policy permitindo <code>SNS:Publish</code> pelo <code>s3.amazonaws.com</code> com <code>aws:SourceArn</code></td>
+            </tr>
+            <tr>
+              <td>Event Notification</td>
+              <td><code>put-bucket-notification-configuration</code></td>
+              <td>Gatilho para <code>ObjectCreated</code> e <code>ObjectRemoved</code> filtrado por prefixo <code>images/</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Etapas Realizadas e Resultados</h2>
+      <ol>
+        <li><strong>Criação do Bucket e Sincronização:</strong> Provisionamento via <code>aws s3 mb</code> e envio das imagens iniciais com <code>aws s3 sync</code>.</li>
+        <li><strong>Auditoria IAM e Testes no Console:</strong> Revisão do grupo <code>mediaco</code>, login como <code>mediacouser</code> e validação do bloqueio na aba <em>Permissions</em>.</li>
+        <li><strong>Configuração do Amazon SNS:</strong> Criação de <code>s3NotificationTopic</code>, liberação de publicação para o S3 e confirmação da assinatura por e-mail.</li>
+        <li><strong>Validação de Eventos via CLI:</strong> Testes de upload, download, exclusão e tentativa negada de ACL pública com <code>aws s3api</code>.</li>
+      </ol>
+    </section>
+
+    <section class="flashcards-section">
+      <h2>Flashcards de Revisão</h2>
+      <div class="flashcard-box">
+        <div class="flashcard-counter" id="card-counter">Cartão 1 de 8</div>
+        <div class="flashcard-question" id="card-question"></div>
+        <div class="flashcard-answer" id="card-answer"></div>
+        <div class="flashcard-controls">
+          <button type="button" id="prev-btn">Anterior</button>
+          <button type="button" class="primary-btn" id="toggle-btn">Mostrar resposta</button>
+          <button type="button" id="next-btn">Próximo</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>Documentação técnica desenvolvida por <strong>Bruno Carvalho</strong> - Programa AWS re/Start (Escola da Nuvem).</p>
+      <p><a href="https://github.com/brunogacarvalho/lab-185-trabalhar-com-amazon-s3" target="_blank" rel="noopener">Repositório no GitHub</a> | <a href="https://brunogacarvalho.github.io/aws-indice-labs/" target="_blank" rel="noopener">Catálogo de Laboratórios</a></p>
+    </div>
+  </footer>
+
+  <script>
+    const flashcards = [
+      {
+        q: "Por que atribuir políticas a um grupo do IAM (como mediaco) em vez de anexá-las diretamente a cada usuário?",
+        a: "Facilita o gerenciamento de permissões em escala: todos os usuários adicionados ao grupo herdam automaticamente as mesmas regras e qualquer atualização na política reflete para todos."
+      },
+      {
+        q: "O que é necessário configurar em um tópico do Amazon SNS para que um bucket S3 consiga publicar eventos nele?",
+        a: "Uma política de acesso (Access Policy) no tópico SNS permitindo a ação SNS:Publish para o principal de serviço s3.amazonaws.com, restrita pelo ARN do bucket na condição aws:SourceArn."
+      },
+      {
+        q: "Qual evento o Amazon S3 envia imediatamente após configurar uma notificação de bucket com sucesso?",
+        a: "O evento s3:TestEvent, enviado como teste para confirmar que o canal de entrega (como um tópico SNS) está funcionando."
+      },
+      {
+        q: "Por que a operação aws s3api get-object não disparou e-mail neste laboratório?",
+        a: "Porque a configuração de notificação do bucket foi filtrada apenas para eventos de criação (s3:ObjectCreated:*) e remoção (s3:ObjectRemoved:*), ignorando leituras."
+      },
+      {
+        q: "Como restringir notificações de eventos do Amazon S3 apenas a uma pasta específica dentro do bucket?",
+        a: "Definindo uma regra de filtro (FilterRules) com Name igual a prefix e Value igual ao caminho desejado (por exemplo, images/)."
+      },
+      {
+        q: "Por que o comando aws s3api put-object-acl --acl public-read falhou quando executado pelo mediacouser?",
+        a: "Porque o bloqueio de ACLs públicas (BlockPublicAcls) estava ativo no bucket e a política IAM do usuário não autorizava a ação s3:PutObjectAcl."
+      },
+      {
+        q: "Qual é o objetivo de separar as permissões de listagem do bucket raiz das permissões de manipulação dentro de cafe-*/images/*?",
+        a: "Permitir que o usuário navegue visualmente no Console da AWS até a pasta correta sem conseguir modificar, apagar ou adicionar arquivos fora do diretório autorizado."
+      },
+      {
+        q: "Qual comando da AWS CLI associa um arquivo JSON de notificação de eventos a um bucket S3?",
+        a: "aws s3api put-bucket-notification-configuration --bucket NOME-DO-BUCKET --notification-configuration file://arquivo.json."
+      }
+    ];
+
+    let currentIndex = 0;
+    const counterEl = document.getElementById("card-counter");
+    const questionEl = document.getElementById("card-question");
+    const answerEl = document.getElementById("card-answer");
+    const toggleBtn = document.getElementById("toggle-btn");
+
+    function renderCard() {
+      const card = flashcards[currentIndex];
+      counterEl.textContent = `Cartão ${currentIndex + 1} de ${flashcards.length}`;
+      questionEl.textContent = card.q;
+      answerEl.textContent = card.a;
+      answerEl.classList.remove("visible");
+      toggleBtn.textContent = "Mostrar resposta";
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      const isVisible = answerEl.classList.toggle("visible");
+      toggleBtn.textContent = isVisible ? "Ocultar resposta" : "Mostrar resposta";
+    });
+
+    document.getElementById("prev-btn").addEventListener("click", () => {
+      currentIndex = (currentIndex - 1 + flashcards.length) % flashcards.length;
+      renderCard();
+    });
+
+    document.getElementById("next-btn").addEventListener("click", () => {
+      currentIndex = (currentIndex + 1) % flashcards.length;
+      renderCard();
+    });
+
+    renderCard();
+  </script>
+</body>
+</html>
