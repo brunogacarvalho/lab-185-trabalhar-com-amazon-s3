@@ -1,4 +1,4 @@
-# Lab 185 - Trabalhar com o Amazon S3
+# Lab 22 - Lab 185 - Trabalhar com o Amazon S3
 
 Documentação do laboratório prático **Trabalhar com o Amazon S3**, realizado durante o programa **AWS re/Start** em parceria com a **Escola da Nuvem**.
 
